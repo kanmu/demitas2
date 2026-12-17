@@ -160,12 +160,20 @@ func writeTemporaryConfigs(ecsConf *definition.EcspressoConfig, svrDef *definiti
 }
 
 func findTaskIdFromLog(log string) string {
-	r := regexp.MustCompile(`waiting for task until running \[task_id:([[:alnum:]]+)\]`)
+	// ecspresso v2.8: "waiting for task until running [task_id:xxx]"
+	// ecspresso v3:   "waiting for tasks [until:running] [task_ids:[xxx]]"
+	r := regexp.MustCompile(`waiting for task until \w+ \[task_id:([[:alnum:]]+)\]|waiting for tasks \[until:\w+\] \[task_ids:\[([[:alnum:]]+)`)
 	m := r.FindStringSubmatch(log)
 
-	if len(m) < 2 {
+	if m == nil {
 		return ""
 	}
 
-	return m[1]
+	for _, id := range m[1:] {
+		if id != "" {
+			return id
+		}
+	}
+
+	return ""
 }
